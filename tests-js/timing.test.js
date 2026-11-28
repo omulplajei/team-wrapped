@@ -46,3 +46,11 @@ test("backdropFor cycles through the images by scene index", () => {
   assert.strictEqual(timing.backdropFor(null, 0), null);
   assert.strictEqual(timing.backdropFor(undefined, 4), null);
 });
+
+test("backdropFor also cycles colours and gives null for none", () => {
+  const colors = ["#112233", "#223344"];
+  assert.strictEqual(timing.backdropFor(colors, 0), "#112233");
+  assert.strictEqual(timing.backdropFor(colors, 1), "#223344");
+  assert.strictEqual(timing.backdropFor(colors, 2), "#112233");
+  assert.strictEqual(timing.backdropFor([], 3), null);
+});

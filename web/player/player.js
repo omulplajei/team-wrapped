@@ -112,6 +112,25 @@
     gsap.fromTo(backdrop, { opacity: 0 }, { opacity: theme.backdrop.opacity, duration: 0.6, overwrite: true });
   }
 
+  // The page colour: tween --tw-bg to this scene's colour; fall back to a plain set if GSAP cannot.
+  const rootStyle = document.documentElement.style;
+  const baseBg = getComputedStyle(document.documentElement).getPropertyValue("--tw-bg").trim();
+  function setBackground(color) {
+    gsap.killTweensOf(document.documentElement);
+    rootStyle.setProperty("--tw-bg", color);
+  }
+  function showBackground(index) {
+    const color = theme && theme.backdrop ? timing.backdropFor(theme.backdrop.colors, index) : null;
+    if (!color) return;
+    gsap.to(document.documentElement, {
+      "--tw-bg": color, duration: 0.6, overwrite: true,
+      onComplete: () => { if (rootStyle.getPropertyValue("--tw-bg").trim() !== color) setBackground(color); },
+    });
+  }
+  function resetBackground() {
+    if (baseBg) setBackground(baseBg);
+  }
+
   function enter(index, play) {
     els.end.hidden = true;
     if (state.tl) state.tl.kill();
@@ -140,6 +159,7 @@
 
     state.index = index;
     showBackdrop(index);
+    showBackground(index);
     state.tl = tl;
     state.el = el;
     state.playing = !!play;
@@ -156,6 +176,7 @@
     state.playing = false;
     pauseAudio();
     els.end.hidden = false;
+    resetBackground();
     refresh();
   }
 
