@@ -115,6 +115,10 @@ def test_later_root_overrides_earlier(tmp_path):
     ("logo: assets/missing.png\n", "not found"),
     ("backdrop:\n  images: [assets/bg1.png]\n  opacity: 2\n", "opacity"),
     ("backdrop:\n  speed: 3\n", "unknown keys"),
+    ("backdrop:\n  colors: ['#112233', 'red; }']\n", "backdrop colour"),
+    ("backdrop:\n  colors: [5]\n", "backdrop colour"),
+    ("backdrop:\n  colors: '#112233'\n", "colors must be a list"),
+    ("backdrop:\n  colors: [" + ", ".join(["'#112233'"] * 13) + "]\n", "more than 12"),
 ])
 def test_invalid_themes_are_rejected(tmp_path, yml, message):
     make_theme(tmp_path, yml=yml)
@@ -282,3 +286,15 @@ def test_category_colours_are_theme_tokens(tmp_path):
     css = css_overrides(load_theme("brand", [tmp_path]))
     assert "--tw-cat-core: #00aa00;" in css and "--tw-cat-none: rgb(1, 2, 3);" in css
     assert "--tw-cat-support" not in css
+
+
+def test_backdrop_colours_are_loaded_and_may_be_the_only_backdrop_key(tmp_path):
+    make_theme(tmp_path, yml="backdrop:\n  colors: ['#112233', 'rgb(34, 51, 68)']\n")
+    theme = load_theme("brand", [tmp_path])
+    assert theme.backdrop_colors == ["#112233", "rgb(34, 51, 68)"]
+    assert theme.backdrop_images == []
+
+
+def test_backdrop_colours_default_to_empty(tmp_path):
+    make_theme(tmp_path, yml=FULL)
+    assert load_theme("brand", [tmp_path]).backdrop_colors == []

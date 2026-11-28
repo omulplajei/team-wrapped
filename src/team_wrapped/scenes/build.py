@@ -193,10 +193,11 @@ def build(script_id: str, repo_root, data_root, out_root, theme: str | None = No
 
     # The player gets only what scenes and the backdrop use: null when the theme has neither.
     theme_payload = {}
-    if chosen.backdrop_images:
+    if chosen.backdrop_images or chosen.backdrop_colors:
         theme_payload["backdrop"] = {
             "images": [page_path[path] for path in chosen.backdrop_images],
-            "opacity": chosen.backdrop_opacity}
+            "opacity": chosen.backdrop_opacity,
+            "colors": list(chosen.backdrop_colors)}
     if chosen.logos:
         theme_payload["logos"] = {name: page_path[path] for name, path in chosen.logos.items()}
     payload["script"]["theme"] = theme_payload or None

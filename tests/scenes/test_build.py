@@ -483,7 +483,20 @@ def test_theme_is_applied_to_the_page(repo_root, sample_root, tmp_path):
     for name in ("logo.png", "bg 1.png", "bg2.png"):
         assert (result.out_dir / "assets" / "theme" / name).is_file()
     theme = read_payload(result.index)["script"]["theme"]
-    assert theme == {"backdrop": {"images": ["assets/theme/bg%201.png", "assets/theme/bg2.png"], "opacity": 0.4}}
+    assert theme == {"backdrop": {"images": ["assets/theme/bg%201.png", "assets/theme/bg2.png"], "opacity": 0.4, "colors": []}}
+
+
+def test_backdrop_colours_are_exposed_and_count_as_theme_content(repo_root, sample_root, tmp_path):
+    data = sample_copy(sample_root, tmp_path)
+    add_theme(data, yml="backdrop:\n  colors: ['#112233', '#223344']\n")
+    theme = read_payload(build("year-wrapped", repo_root, data, tmp_path / "dist", theme="brand").index)["script"]["theme"]
+    assert theme == {"backdrop": {"images": [], "opacity": 0.35, "colors": ["#112233", "#223344"]}}
+
+
+def test_theme_with_neither_images_nor_colours_has_a_null_payload(repo_root, sample_root, tmp_path):
+    data = sample_copy(sample_root, tmp_path)
+    add_theme(data, yml="colors:\n  accent: '#334455'\n")
+    assert read_payload(build("year-wrapped", repo_root, data, tmp_path / "dist", theme="brand").index)["script"]["theme"] is None
 
 
 def test_theme_logos_are_copied_and_exposed(repo_root, sample_root, tmp_path):

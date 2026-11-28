@@ -43,7 +43,8 @@ _THEME_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 _IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg")
 _LOGO_NAME = re.compile(r"[a-z][a-z0-9-]*")
 _KEYS = {"name", "colors", "font", "logo", "logos", "backdrop"}
-_BACKDROP_KEYS = {"images", "opacity"}
+_BACKDROP_KEYS = {"images", "opacity", "colors"}
+_MAX_BACKDROP_COLORS = 12
 
 
 @dataclass(frozen=True)
@@ -55,6 +56,7 @@ class Theme:
     logos: dict = field(default_factory=dict)
     backdrop_images: list = field(default_factory=list)
     backdrop_opacity: float = 0.35
+    backdrop_colors: list = field(default_factory=list)
     dir: Path | None = None
 
 
@@ -148,6 +150,15 @@ def load_theme(name: str, roots) -> Theme:
     if isinstance(opacity, bool) or not isinstance(opacity, (int, float)) or not 0 <= opacity <= 1:
         raise LoadError(f"{found / 'theme.yml'}: backdrop opacity must be a number between 0 and 1")
 
+    backdrop_colors = backdrop.get("colors") or []
+    if not isinstance(backdrop_colors, list):
+        raise LoadError(f"{found / 'theme.yml'}: backdrop colors must be a list")
+    if len(backdrop_colors) > _MAX_BACKDROP_COLORS:
+        raise LoadError(f"{found / 'theme.yml'}: backdrop colors has more than {_MAX_BACKDROP_COLORS} entries")
+    for value in backdrop_colors:
+        if not isinstance(value, str) or not _COLOR.fullmatch(value):
+            raise LoadError(f"{found / 'theme.yml'}: backdrop colour {value!r} has an invalid value")
+
     backdrop_images = [_asset(found, v, "backdrop image") for v in images]
     by_name: dict = {}
     for path in dict.fromkeys(([logo] if logo else []) + list(logos.values()) + backdrop_images):
@@ -164,6 +175,7 @@ def load_theme(name: str, roots) -> Theme:
         logos=logos,
         backdrop_images=backdrop_images,
         backdrop_opacity=float(opacity),
+        backdrop_colors=list(backdrop_colors),
         dir=found,
     )
 

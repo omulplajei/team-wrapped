@@ -127,7 +127,9 @@ Datasets computed from incomplete data (a repository that is not `complete`, or 
 
 `build` takes `--theme NAME` (or a `theme:` line in a script). A theme is a folder `themes/<name>/` with a `theme.yml` (colours, font, logo, backdrop images) and its asset files; put your own in `data/themes/<name>/`, which is git-ignored, so brand assets stay out of the repo. See section 14 of the spec for the format.
 
-Besides the single `logo` (start and end screens), a theme can name extra logos for scenes: `logos: {color: assets/logo-color.png}`. Names are lowercase letters, digits and dashes; each file follows the same rules as `logo` (inside the theme folder, an image file, no two assets with the same file name). The build copies them to `assets/theme/` and gives the player `script.theme.logos`, which scenes receive as `ctx.theme` (null when the theme has no backdrop and no logos).
+Besides the single `logo` (start and end screens), a theme can name extra logos for scenes: `logos: {color: assets/logo-color.png}`. Names are lowercase letters, digits and dashes; each file follows the same rules as `logo` (inside the theme folder, an image file, no two assets with the same file name). The build copies them to `assets/theme/` and gives the player `script.theme.logos`, which scenes receive as `ctx.theme` (null when the theme has no backdrop images, backdrop colours or logos).
+
+`backdrop.colors` is a list of up to 12 colours (same formats as `colors`) that the page background cycles through, one per scene, fading over about 0.6 s; it can be used with or without `backdrop.images`: `backdrop: {colors: ["#112233", "#223344", "#334455"]}`. The start and end screens keep the theme's base `background`.
 
 The `message` scene type takes `text` and two optional params: `subtext` (a smaller line under the heading) and `logo` (the name of a theme logo, shown above the heading when the active theme defines it, otherwise the scene is just the text). The `thank-you` scene, last in `year-wrapped`, uses `logo: color`, so a theme that defines a `color` logo gets it there.
 
