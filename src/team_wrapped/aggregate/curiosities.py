@@ -70,9 +70,10 @@ def _most_review_rounds_pr(ctx, repos, data):
 
 
 def _enriched_pr(value_of):
-    """A curiosity on an enriched pull request number; `value_of(pr)` is None when the PR lacks it."""
+    """A curiosity on an enriched pull request number; `value_of(pr)` is None when the PR lacks it.
+    Only merged pull requests count: work that was closed or is still open was not delivered."""
     def build(ctx, repos, data):
-        prs = data["prs"]
+        prs = [pr for pr in data["prs"] if pr.get("merged_at")]
         values = {(pr["repo"], pr["number"]): value_of(pr) for pr in prs}
         return _pr_entries({k: v for k, v in values.items() if v is not None}), any(v is None for v in values.values())
     return build

@@ -221,3 +221,30 @@ def test_own_reviews_are_excluded_through_aliases(fx):
     fx.raw("alpha-api", "reviews.jsonl", [review(1, login="Ada-Dev"), review(1, login="grace-codes")])
     data, _ = run(fx)
     assert data["most_reviewed_pr"] == [{"value": 1, "repo": "alpha-api", "pr_number": 1}]
+
+
+def test_pr_size_curiosities_only_count_merged_prs(fx):
+    setup(fx)
+    closed = pull_request(1, created="2026-03-01T10:00:00Z", enriched=True, commit_count=50, changed_files=50,
+                          additions=50, deletions=50)
+    closed.update(state="closed", closed_at="2026-03-09T10:00:00Z")                            # closed without merging
+    still_open = pull_request(2, created="2026-03-02T10:00:00Z", enriched=True, commit_count=40, changed_files=40,
+                              additions=40, deletions=900)                                      # never merged yet
+    fx.raw("alpha-api", "pull_requests.jsonl", [closed, still_open, pr(3, commit_count=7, changed_files=6, additions=5, deletions=4),
+                                                pr(4, commit_count=3, changed_files=2, additions=1, deletions=1)])
+    data, partial = run(fx)
+    assert [r["pr_number"] for r in data["most_commits_pr"]] == [3, 4]                          # the next one in line
+    assert [r["pr_number"] for r in data["most_files_pr"]] == [3, 4]
+    assert [r["pr_number"] for r in data["biggest_pr_by_lines"]] == [3, 4]
+    assert [r["pr_number"] for r in data["most_lines_deleted_pr"]] == [3, 4]
+    assert "curiosities.most_commits_pr" not in partial
+
+
+def test_unenriched_unmerged_prs_do_not_make_the_size_curiosities_partial(fx):
+    setup(fx)
+    closed = pull_request(1, created="2026-03-01T10:00:00Z")                                    # closed, not enriched
+    closed.update(state="closed", closed_at="2026-03-09T10:00:00Z")
+    fx.raw("alpha-api", "pull_requests.jsonl", [closed, pull_request(2), pr(3, commit_count=2)])    # PR 2: open, not enriched
+    data, partial = run(fx)
+    assert data["most_commits_pr"] == [{"value": 2, "repo": "alpha-api", "pr_number": 3}]
+    assert "curiosities.most_commits_pr" not in partial
